@@ -1,6 +1,14 @@
 import type { NextConfig } from "next";
 
+// `demo` es la cuenta de las dos fotos del seed.sql: solo con la base LOCAL.
+const baseLocal =
+  process.env.NEXT_PUBLIC_SUPABASE_URL?.startsWith("http://127.0.0.1") ?? false;
+
 const nextConfig: NextConfig = {
+  // Solo al empaquetar para cPanel (despliegue/mochahost/empaquetar.sh). No va
+  // fijo porque `next start`, que es lo que levanta el E2E, no funciona con el.
+  output: process.env.EMPAQUETAR ? "standalone" : undefined,
+
   // Next 16 bloquea por defecto las peticiones cross-origin a los recursos de
   // desarrollo (/_next/*) y considera `localhost` el unico origen propio: el
   // hostname con el que se inicializo el servidor. Documentado en
@@ -55,13 +63,13 @@ const nextConfig: NextConfig = {
   // `/image/upload/` y no `/**`: `/image/fetch/` puede traer cualquier URL de
   // internet a traves de la cuenta. El `folder` sigue libre debajo.
   //
-  // `demo` solo FUERA de Netlify: es la cuenta de las dos fotos del seed.sql,
-  // que usan el stack local y el E2E del CI. En Netlify la base es la real y no
-  // la necesita, y es una cuenta publica de ejemplos que no controlamos.
+  // `demo` solo contra la base LOCAL: la usan el stack local y el E2E del CI, y
+  // es una cuenta publica de ejemplos que no controlamos. Antes se decidia por
+  // process.env.NETLIFY, y eso ABRIA la cuenta en cualquier otro hosting.
   images: {
     remotePatterns: [
       process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-      ...(process.env.NETLIFY ? [] : ["demo"]),
+      ...(baseLocal ? ["demo"] : []),
     ]
       .filter((cuenta): cuenta is string => Boolean(cuenta))
       .map((cuenta) => ({

@@ -1,0 +1,60 @@
+name: Paquete Mochahost
+
+# Construye en Linux lo que se sube a mano al cPanel. NO despliega nada: deja el
+# paquete como artefacto de la corrida. Los pasos estan en DESPLIEGUE.md §7.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  paquete:
+    name: Paquete
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Publicas por definicion: viajan al navegador. Los secretos -Cloudinary y
+    # Sentry- van en el cPanel y no pasan por aqui.
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: ${{ vars.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.NEXT_PUBLIC_TURNSTILE_SITE_KEY }}
+
+    steps:
+      - name: Clonar el repositorio
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Preparar Node
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Empaquetar
+        run: bash despliegue/mochahost/empaquetar.sh
+
+      # La version del servidor, no la del build: es la que lo va a correr.
+      - name: Preparar el Node del servidor
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.4
+
+      - name: Comprobar que el paquete arranca
+        run: bash despliegue/mochahost/probar.sh
+
+      - name: Guardar el paquete
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: upc-inventario-${{ github.sha }}
+          path: paquete/upc-inventario.tar.gz
+          retention-days: 30
+          if-no-files-found: error
