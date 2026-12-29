@@ -29,6 +29,8 @@ const eslintConfig = defineConfig([
     // workflows y no una proteccion deliberada.
     "test-results/**", // capturas y trazas de los fallos
     "playwright-report/**", // reporte HTML, con JS minificado dentro
+    "paquete/**", // la aplicacion ya construida, para cPanel
+    "despliegue/mochahost/app.js", // lo carga cPanel tal cual: CommonJS a proposito
   ]),
 ]);
 

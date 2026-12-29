@@ -94,3 +94,6 @@ playwright-report/
 .claude/
 .agents/
 skills-lock.json
+
+# Paquete para cPanel (despliegue/mochahost/empaquetar.sh)
+/paquete/

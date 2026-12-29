@@ -223,6 +223,14 @@ y un CNAME. **Sin registros AAAA ni CAA** que estorben; CAA se consultó por `dn
 
 1. **Netlify primero** —*Domain management*—: `dispositivos.ccnode.net` como **principal**, `ccnode.net`
    y `www.ccnode.net` como alias. Si el DNS llega antes, Netlify responde *«Site not found»*.
+   ⚠ **Corregido el 2026-12-29: NO añadir `ccnode.net` ni `www` mientras su DNS apunte a otro sitio.**
+   La portada dejó de servirse desde Netlify y los dos volvieron a `194.39.149.173`, pero siguieron
+   asignados al sitio. El certificado caducó el **2026-12-16** y Netlify no emitió otro: desde entonces
+   sirvió `*.netlify.app` y el navegador bloqueó la entrada. **Confirmado por el efecto el mismo día:** al
+   quitar los dos alias salió un certificado nuevo, sólo para `dispositivos` y válido hasta el
+   **2027-03-29**. ⚠ *`ccnode.net` figuraba como **principal**, al revés de lo que pide este paso:* Netlify
+   no deja quitar el principal mientras haya alias, así que primero se hace principal a `dispositivos`.
+   **Un alias cuyo DNS se va, se quita de Netlify el mismo día.**
 2. **Los seis registros de la tabla** en Mochahost. Propagan de minutos a 24 h.
 3. **Supabase, sólo cuando `https://dispositivos.ccnode.net` ya cargue:** Site URL
    `https://dispositivos.ccnode.net`, **sin barra final** *(§1.3)*, y la misma URL en Redirect URLs.
@@ -669,3 +677,79 @@ con correo y nombre si es de `alumnos`. **El DSN es lo que enciende ese defecto.
 - **Negativo, lo esperado no es un incidente:** abrir `/catalogo` sin sesión. El 307 a `/login` es un
   `redirect()`, que Next lanza como excepción, y **no puede aparecer en Sentry**: lo filtra
   `onRequestError`.
+
+---
+
+## 7. Mochahost · la aplicación en cPanel *(D-103)*
+
+⚠ **En prueba desde el 2026-12-29. Producción sigue en Netlify** hasta que el §7.4 pase entero.
+
+**Lo que hay en el servidor**, leído por Alejandro en el cPanel: **Node 22.4** y **2 GB** de memoria
+física. Next 16 pide 20.9 o más. ⚠ **Mochahost no da soporte a Next.js**: su documentación dice que «es
+posible» y que no ayuda a montarlo. Lo que falle ahí se resuelve sin ellos.
+
+### 7.1 Variables, y van en DOS sitios
+
+| Dónde | Cuáles |
+|---|---|
+| **GitHub** → Settings → Secrets and variables → Actions → **Variables** | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` |
+| **cPanel** → Setup Node.js App → Environment variables | `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `CLOUDINARY_FOLDER`, `SENTRY_DSN` |
+
+**Las primeras se incrustan al construir**: cambiarlas en el cPanel no hace nada, hay que construir otra
+vez. **Las segundas se leen al arrancar** y no pasan por GitHub.
+
+### 7.2 Construir el paquete
+
+El workflow `paquete-mochahost.yml` corre al empujar a `main` y a mano, y deja
+`upc-inventario.tar.gz` como artefacto. **No despliega nada.** Se construye en Linux porque `sharp` trae
+un binario por sistema operativo. El paquete lleva `app.js` y la carpeta `actual/`.
+
+⚠ **El archivo de arranque es `app.js`, NUNCA `actual/server.js`.** LiteSpeed ignora el puerto que pide la
+aplicación, pero Next se hace peticiones a sí mismo a `localhost:<puerto>` **reenviando la cookie de
+sesión**. En un servidor compartido, el 3000 puede ser de otro cliente. **Medido el 2026-12-29** con el
+`lsnode.js` de OpenLiteSpeed y un vecino falso en el 3000: arrancando `server.js`, **1 cookie recibida**;
+arrancando `app.js`, **0**.
+
+### 7.3 Montarlo en `prueba.ccnode.net`
+
+1. **cPanel → Domains → Create A New Domain:** `prueba.ccnode.net`, con *Share document root*
+   **desmarcado**. *Hecho el 2026-12-29:* el registro A se creó solo y cPanel emitió un certificado para
+   `*.ccnode.net`.
+2. **Setup Node.js App → Create Application:** Node 22, modo *Production*, raíz `upc-inventario`, URL
+   `prueba.ccnode.net`, arranque `app.js`, y las cuatro variables del §7.1.
+3. **File Manager:** subir `upc-inventario.tar.gz` a `upc-inventario/` y extraerlo ahí.
+4. **Restart.** ⚠ **No pulsar *Run NPM Install*:** las dependencias ya van dentro.
+
+Si no arranca, el motivo está en `upc-inventario/stderr.log`.
+
+### 7.4 Qué tiene que pasar antes de mover `dispositivos`
+
+- HTTPS válido, estilos y fotos del catálogo visibles.
+- Entrar con un enlace mágico. ⚠ **El correo lleva a `dispositivos`, no a `prueba`** *(Site URL, §1.3)*:
+  se copia el enlace y se cambia el dominio antes de abrirlo. Y el formulario de `prueba` no da el token
+  hasta añadir ese nombre al widget de Turnstile *(§5)*.
+- **Hacer una reserva y que lleve a «Mi panel».** Es la redirección que el §7.2 deja en su camino
+  alternativo, y **no está probada con sesión**.
+- Guardar un cambio en el panel de administración.
+- Que siga respondiendo al día siguiente, y memoria por debajo de 1 GB en *Resource Usage*.
+
+### 7.5 El cambio, y el orden importa
+
+1. Bajar el TTL del CNAME de `dispositivos` a **300**, al menos 2 h antes: hoy es 7 200.
+2. **Crear `dispositivos` en cPanel con la aplicación funcionando ANTES de mover el DNS.** Medido el
+   2026-12-29: Mochahost responde a los nombres que no conoce redirigiendo a `www.mgiguerra.com`, **una
+   web ajena**. ⚠ Crear el subdominio puede cambiar el DNS por sí solo; *sin medir*.
+3. Borrar el CNAME a Netlify y crear **A** → `194.39.149.173`.
+4. Comprobar el certificado. El de `*.ccnode.net` que cPanel emitió el 2026-12-29 **también cubre**
+   `dispositivos`; *que cPanel lo sirva para ese nombre está sin medir*. Si no, *SSL/TLS Status*.
+5. **Comprobar que siguen los tres registros de Resend** *(§4.2)*: sin ellos no sale ningún enlace mágico.
+
+**Supabase, Resend y Turnstile no se tocan:** el dominio es el mismo.
+
+**Volver atrás** es restaurar el CNAME a `upc-inventario.netlify.app`, y sólo sirve **si Netlify tiene un
+certificado vigente**. Por eso se arregla primero y se deja encendido dos semanas.
+
+### 7.6 Publicar una versión nueva
+
+Descargar el artefacto, renombrar `actual` a `anterior`, extraer el paquete y *Restart*. **Volver a la
+versión previa** es deshacer el cambio de nombre.
