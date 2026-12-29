@@ -42,12 +42,6 @@ jobs:
       - name: Empaquetar
         run: bash despliegue/mochahost/empaquetar.sh
 
-      # La version del servidor, no la del build: es la que lo va a correr.
-      - name: Preparar el Node del servidor
-        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.4
-
       - name: Comprobar que el paquete arranca
         run: bash despliegue/mochahost/probar.sh
 
