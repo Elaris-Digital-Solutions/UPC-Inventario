@@ -226,8 +226,11 @@ y un CNAME. **Sin registros AAAA ni CAA** que estorben; CAA se consultó por `dn
    ⚠ **Corregido el 2026-12-29: NO añadir `ccnode.net` ni `www` mientras su DNS apunte a otro sitio.**
    La portada dejó de servirse desde Netlify y los dos volvieron a `194.39.149.173`, pero siguieron
    asignados al sitio. El certificado caducó el **2026-12-16** y Netlify no emitió otro: desde entonces
-   sirve `*.netlify.app` y el navegador bloquea la entrada. *La causa es la más probable, no la medida:
-   el error exacto sólo sale en el panel.* **Un alias cuyo DNS se va, se quita de Netlify el mismo día.**
+   sirvió `*.netlify.app` y el navegador bloqueó la entrada. **Confirmado por el efecto el mismo día:** al
+   quitar los dos alias salió un certificado nuevo, sólo para `dispositivos` y válido hasta el
+   **2027-03-29**. ⚠ *`ccnode.net` figuraba como **principal**, al revés de lo que pide este paso:* Netlify
+   no deja quitar el principal mientras haya alias, así que primero se hace principal a `dispositivos`.
+   **Un alias cuyo DNS se va, se quita de Netlify el mismo día.**
 2. **Los seis registros de la tabla** en Mochahost. Propagan de minutos a 24 h.
 3. **Supabase, sólo cuando `https://dispositivos.ccnode.net` ya cargue:** Site URL
    `https://dispositivos.ccnode.net`, **sin barra final** *(§1.3)*, y la misma URL en Redirect URLs.
@@ -709,7 +712,9 @@ arrancando `app.js`, **0**.
 
 ### 7.3 Montarlo en `prueba.ccnode.net`
 
-1. **cPanel → Domains:** crear `prueba.ccnode.net`.
+1. **cPanel → Domains → Create A New Domain:** `prueba.ccnode.net`, con *Share document root*
+   **desmarcado**. *Hecho el 2026-12-29:* el registro A se creó solo y cPanel emitió un certificado para
+   `*.ccnode.net`.
 2. **Setup Node.js App → Create Application:** Node 22, modo *Production*, raíz `upc-inventario`, URL
    `prueba.ccnode.net`, arranque `app.js`, y las cuatro variables del §7.1.
 3. **File Manager:** subir `upc-inventario.tar.gz` a `upc-inventario/` y extraerlo ahí.
@@ -735,7 +740,8 @@ Si no arranca, el motivo está en `upc-inventario/stderr.log`.
    2026-12-29: Mochahost responde a los nombres que no conoce redirigiendo a `www.mgiguerra.com`, **una
    web ajena**. ⚠ Crear el subdominio puede cambiar el DNS por sí solo; *sin medir*.
 3. Borrar el CNAME a Netlify y crear **A** → `194.39.149.173`.
-4. Emitir el certificado en *SSL/TLS Status*.
+4. Comprobar el certificado. El de `*.ccnode.net` que cPanel emitió el 2026-12-29 **también cubre**
+   `dispositivos`; *que cPanel lo sirva para ese nombre está sin medir*. Si no, *SSL/TLS Status*.
 5. **Comprobar que siguen los tres registros de Resend** *(§4.2)*: sin ellos no sale ningún enlace mágico.
 
 **Supabase, Resend y Turnstile no se tocan:** el dominio es el mismo.
