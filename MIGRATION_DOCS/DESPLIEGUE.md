@@ -1,4 +1,8 @@
-# Despliegue · Netlify y Cloudflare
+# Despliegue · Mochahost, Netlify y Cloudflare
+
+> ⚠ **Desde el 2026-12-29 producción es MOCHAHOST: el §7.** Los §1 y §3 describen Netlify, que queda
+> encendido **sólo como vuelta atrás** *(D-103)*. **Mergear a `main` ya no publica nada en
+> `dispositivos.ccnode.net`:** hay que subir el paquete, §7.6.
 
 > **Fuente de verdad del estado del proyecto: [`ESTADO_Y_PLAN.md`](./ESTADO_Y_PLAN.md).**
 > Este documento no lleva estado ni recuentos: es **operativo** y se consulta **por tarea**, no por
@@ -682,10 +686,10 @@ con correo y nombre si es de `alumnos`. **El DSN es lo que enciende ese defecto.
 
 ## 7. Mochahost · la aplicación en cPanel *(D-103)*
 
-⚠ **En prueba desde el 2026-12-29. Producción sigue en Netlify** hasta que el §7.4 pase entero.
+**En producción desde el 2026-12-29.** Verificado por el efecto, §7.4.
 
-**Lo que hay en el servidor**, leído por Alejandro en el cPanel: **Node 22.4** y **2 GB** de memoria
-física. Next 16 pide 20.9 o más. ⚠ **Mochahost no da soporte a Next.js**: su documentación dice que «es
+**Lo que hay en el servidor**, leído por Alejandro en el cPanel: **Node 22.24** *(y 24.24, sin probar)*,
+**2 GB** de memoria física y **100** procesos. Next 16 pide Node 20.9 o más. ⚠ **Mochahost no da soporte a Next.js**: su documentación dice que «es
 posible» y que no ayuda a montarlo. Lo que falle ahí se resuelve sin ellos.
 
 ### 7.1 Variables, y van en DOS sitios
@@ -722,34 +726,61 @@ arrancando `app.js`, **0**.
 
 Si no arranca, el motivo está en `upc-inventario/stderr.log`.
 
-### 7.4 Qué tiene que pasar antes de mover `dispositivos`
+### 7.4 Lo que se comprobó antes de mover `dispositivos`
 
-- HTTPS válido, estilos y fotos del catálogo visibles.
-- Entrar con un enlace mágico. ⚠ **El correo lleva a `dispositivos`, no a `prueba`** *(Site URL, §1.3)*:
-  se copia el enlace y se cambia el dominio antes de abrirlo. Y el formulario de `prueba` no da el token
-  hasta añadir ese nombre al widget de Turnstile *(§5)*.
-- **Hacer una reserva y que lleve a «Mi panel».** Es la redirección que el §7.2 deja en su camino
-  alternativo, y **no está probada con sesión**.
-- Guardar un cambio en el panel de administración.
-- Que siga respondiendo al día siguiente, y memoria por debajo de 1 GB en *Resource Usage*.
+Todo en el servidor real, el 2026-12-29:
 
-### 7.5 El cambio, y el orden importa
+- Páginas, estilos, fotos, optimizador de imágenes, cabeceras y CSP con nonce distinto en cada visita.
+- `.env` y `.htaccess` dan **403**; `server.js`, `stderr.log` y el propio paquete, **307 a `/login`**.
+- Una Server Action desde otro origen se **rechaza**; desde el propio, pasa.
+- **60 visitas, 10 a la vez: 60 de 60**, mediana **0,15 s** *(Netlify, la misma prueba: 0,42 s)*. **314 MB**.
+- Con sesión, por Alejandro: login, reserva y su salto a «Mi panel», cancelación y subir una foto.
 
-1. Bajar el TTL del CNAME de `dispositivos` a **300**, al menos 2 h antes: hoy es 7 200.
-2. **Crear `dispositivos` en cPanel con la aplicación funcionando ANTES de mover el DNS.** Medido el
-   2026-12-29: Mochahost responde a los nombres que no conoce redirigiendo a `www.mgiguerra.com`, **una
-   web ajena**. ⚠ Crear el subdominio puede cambiar el DNS por sí solo; *sin medir*.
-3. Borrar el CNAME a Netlify y crear **A** → `194.39.149.173`.
-4. Comprobar el certificado. El de `*.ccnode.net` que cPanel emitió el 2026-12-29 **también cubre**
-   `dispositivos`; *que cPanel lo sirva para ese nombre está sin medir*. Si no, *SSL/TLS Status*.
-5. **Comprobar que siguen los tres registros de Resend** *(§4.2)*: sin ellos no sale ningún enlace mágico.
+⚠ **Lo que NO se comprobó:** uso real —era vacaciones—, ni cómo responde tras horas sin visitas.
 
-**Supabase, Resend y Turnstile no se tocan:** el dominio es el mismo.
+### 7.5 Cómo se movió, y cómo se vuelve atrás
 
-**Volver atrás** es restaurar el CNAME a `upc-inventario.netlify.app`, y sólo sirve **si Netlify tiene un
-certificado vigente**. Por eso se arregla primero y se deja encendido dos semanas.
+⚠ **cPanel no deja crear el dominio mientras exista el CNAME** *(«A DNS entry … already exists»)*, y sin el
+dominio creado Mochahost manda ese nombre a `www.mgiguerra.com`, **una web ajena**. Orden que funcionó:
+
+1. **Zone Editor:** borrar **sólo** el CNAME de `dispositivos`. *Los de `send.` y `rsend.` son del correo.*
+2. **Domains:** crear `dispositivos.ccnode.net` sin compartir carpeta. **El registro A se crea solo.**
+3. **Setup Node.js App → Edit:** cambiar *Application URL*. No hay que volver a subir nada.
+4. **Certificado:** sirvió el de `*.ccnode.net` que cPanel ya tenía. Vence el **2027-03-29** y se renueva solo.
+5. **Domains → Force HTTPS Redirect.** ⚠ Netlify lo hacía por su cuenta; aquí **viene apagado**.
+
+**Supabase, Resend y Turnstile no se tocaron:** el dominio es el mismo.
+
+**Volver a Netlify:** borrar el registro **A** de `dispositivos` y crear **CNAME** →
+`upc-inventario.netlify.app`. ⚠ **Sólo es limpio hasta el 2027-03-29**: el certificado de Netlify vence ese
+día y, con el DNS fuera, no se renueva. **Netlify sigue publicando `main`**, así que está al día.
+
+⚠ **El registro A que crea cPanel nace con TTL 7 200**, medido: con ese valor, volver atrás tarda hasta **2 h**
+en verse. Con 300, minutos.
 
 ### 7.6 Publicar una versión nueva
 
-Descargar el artefacto, renombrar `actual` a `anterior`, extraer el paquete y *Restart*. **Volver a la
-versión previa** es deshacer el cambio de nombre.
+⚠ **Mergear a `main` NO publica.** Construye el paquete, y subirlo es a mano:
+
+1. **GitHub → Actions → Paquete Mochahost:** abrir la corrida de `main` y bajar el artefacto. Es un `.zip`
+   con el `.tar.gz` dentro. Se borra a los 30 días.
+2. **File Manager → `upc-inventario`:** borrar `anterior` si existe y renombrar `actual` a `anterior`.
+3. Subir `upc-inventario.tar.gz` y extraerlo ahí.
+4. **Setup Node.js App → Restart.** El aviso sobre `restart.txt` es normal: se aplica con la visita siguiente.
+
+**Volver a la versión previa:** borrar `actual`, renombrar `anterior` a `actual` y *Restart*.
+
+**Si trae migraciones, van antes y aparte**, como siempre.
+
+### 7.7 Los límites de Supabase por IP *(Q-34)*
+
+**Todos los alumnos llegan a Supabase desde UNA IP**, la del servidor: el canje del enlace y el refresco de
+la sesión los hace Next, no el navegador. **Medido:** dos sesiones, dos veces `198.38.90.23`. Supabase
+limita por IP, y los valores por defecto son **30 canjes** y **150 refrescos cada 5 minutos**.
+
+- **Subir en Authentication → Rate Limits:** canjes a **150** y refrescos a **600**.
+- ⚠ **El de canjes es también el freno a quien adivina códigos** *(H-20)*: subirlo cinco veces multiplica
+  por cinco lo que puede intentar cada IP. Con 8 cifras y 15 minutos sigue siendo **450 intentos sobre
+  100 millones** por IP y por enlace.
+- **Descartado, *IP address forwarding*:** exige una clave secreta de Supabase en el servidor, y esta
+  aplicación no usa ninguna a propósito.

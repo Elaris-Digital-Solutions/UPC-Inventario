@@ -10,8 +10,11 @@ reconstruyendo primero la base de datos.
 > aplicación Next.js, y `PLANES/` guarda el desglose paso a paso de cada tanda. **Los planes no se
 > reescriben tras ejecutar:** lo que la ejecución desmiente va en una cabecera de correcciones.
 >
+> ⚠ **Producción está en Mochahost desde el 2026-12-29 y NO se publica sola al mergear a `main`** *(D-103)*:
+> hay que subir el paquete a mano, `DESPLIEGUE.md` §7.6. Netlify sigue encendido como vuelta atrás.
+>
 > **Para publicar el sitio: [`MIGRATION_DOCS/DESPLIEGUE.md`](./MIGRATION_DOCS/DESPLIEGUE.md)**, que es
-> Netlify y Cloudflare y **se consulta por tarea, no por fase**. Nació el 2026-08-23 con la auditoría
+> Mochahost *(§7)*, Netlify y Cloudflare y **se consulta por tarea, no por fase**. Nació el 2026-08-23 con la auditoría
 > de seguridad. Lleva dos avisos que cuestan caro si se pasan por alto: **el SSL de Cloudflare tiene
 > que ser `Full (strict)`** —con `Flexible`, el HSTS y el `upgrade-insecure-requests` de la CSP
 > producen un bucle de redirecciones que parece un fallo de Netlify—, y **nada de *Cache Everything*

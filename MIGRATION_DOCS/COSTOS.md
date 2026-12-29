@@ -108,6 +108,10 @@ plana para cualquier escala que la UPC pueda tener.
 
 ### 2.1 Netlify — y su plan gratuito cambió de forma, así que la cuenta hay que rehacerla
 
+⚠ **Caducado en parte el 2026-12-29:** producción está en Mochahost *(D-103)* y Netlify queda sólo como
+vuelta atrás. **Sus renglones en este documento dejan de depender del número de alumnos.** La cuenta con
+Mochahost está sin hacer.
+
 ⚠ **Netlify ya no cobra por ancho de banda y minutos: cobra por créditos, y el plan Free es un tope
 duro.** Al agotar los 300 créditos del mes, **el sitio se pausa hasta el mes siguiente**. No se degrada, no
 cobra de más: **se apaga**.
