@@ -778,7 +778,10 @@ en verse. Con 300, minutos.
 la sesión los hace Next, no el navegador. **Medido:** dos sesiones, dos veces `198.38.90.23`. Supabase
 limita por IP, y los valores por defecto son **30 canjes** y **150 refrescos cada 5 minutos**.
 
-- **Subir en Authentication → Rate Limits:** canjes a **150** y refrescos a **600**.
+- ✅ **Subidos por Alejandro el 2026-12-29** en *Authentication → Rate Limits*: canjes a **150**, refrescos a
+  **600** y correos a **100 por hora**. ⚠ *Dicho por él, no leído desde fuera.*
+- ⚠ **El tope de correos que manda es el de Resend Free: 100 AL DÍA.** Subir el de Supabase no lo mueve. Antes
+  del primer día de clases hay que pasar a **Resend Pro** *(`COSTOS.md`)* y subir los correos por hora a **500**.
 - ⚠ **El de canjes es también el freno a quien adivina códigos** *(H-20)*: subirlo cinco veces multiplica
   por cinco lo que puede intentar cada IP. Con 8 cifras y 15 minutos sigue siendo **450 intentos sobre
   100 millones** por IP y por enlace.
